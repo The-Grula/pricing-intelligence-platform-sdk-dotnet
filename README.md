@@ -44,6 +44,7 @@ builder.Services.AddHttpClient("GrulaApi", client =>
     client.BaseAddress = new Uri("https://api.grula.net");
     client.DefaultRequestHeaders.Authorization = 
         new AuthenticationHeaderValue("Bearer", builder.Configuration["GrulaApi:ApiKey"]);
+    client.DefaultRequestHeaders.Add("X-Organization-Id", builder.Configuration["GrulaApi:OrganizationId"]);
 })
 .AddTypedClient((httpClient, serviceProvider) =>
 {
@@ -177,11 +178,24 @@ var httpClient = new HttpClient
 
 httpClient.DefaultRequestHeaders.Authorization = 
     new AuthenticationHeaderValue("Bearer", "your-api-key-here");
+httpClient.DefaultRequestHeaders.Add("X-Organization-Id", "your-organization-id");
 
 var client = new GrulaApiClient("https://api.grula.net", httpClient);
 ```
 
 ## Configuration
+
+### Organization Header
+
+Send your organization's ID in the `X-Organization-Id` header. Set it once on the `HttpClient`, as in the examples above, and every call carries it.
+
+The header is optional, and clients that don't send it keep working:
+
+- A call that carries an `environmentId` (for example a price lookup) is routed by that environment, whatever the header says.
+- Other calls, such as getting a pricing policy by its ID, use the header. Without it, the API uses the organization you belong to.
+- If you belong to several organizations, send the header. Without it, the API may answer `400` and ask for it.
+
+A call for an organization you are not a member of is answered with `403`.
 
 ### HttpClient Configuration
 
