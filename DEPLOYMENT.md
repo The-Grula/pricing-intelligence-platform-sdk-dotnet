@@ -5,32 +5,28 @@ This document contains instructions for setting up automated NuGet publishing fo
 ## Prerequisites
 
 1. **NuGet Account**: You need a NuGet.org account
-2. **API Key**: Generate an API key from your NuGet.org account
+2. **Trusted Publishing policy**: NuGet.org must trust this repository's workflow (no API key is stored)
 3. **GitHub Repository**: The code should be pushed to the GitHub repository
 
 ## Setup Instructions
 
-### 1. Generate NuGet API Key
+### 1. Create the Trusted Publishing Policy
 
-1. Go to [NuGet.org](https://www.nuget.org/)
-2. Sign in to your account
-3. Go to your account settings
-4. Navigate to "API Keys"
-5. Click "Create" to generate a new API key
-6. Set the following permissions:
-   - **Package Owner**: Select your account
-   - **Scopes**: Push new packages and package versions
-   - **Packages**: All packages (or specify `Grula.PricingIntelligencePlatform.Sdk`)
-   - **Expiration**: Set appropriate expiration date
+The workflow signs in to NuGet.org with its GitHub OIDC token and gets an API key that is valid for 1 hour.
 
-### 2. Add API Key to GitHub Secrets
+1. Sign in to [NuGet.org](https://www.nuget.org/) as `dawid.dworak.grula`
+2. Click your username and choose "Trusted Publishing"
+3. Add a policy with these values:
+   - **Package Owner**: `dawid.dworak.grula`
+   - **Repository Owner**: `The-Grula`
+   - **Repository**: `pricing-intelligence-platform-sdk-dotnet`
+   - **Workflow File**: `nuget.yml` (file name only)
+   - **Environment**: leave empty
 
-1. Go to your GitHub repository
-2. Navigate to Settings → Secrets and variables → Actions
-3. Click "New repository secret"
-4. Name: `NUGET_API_KEY`
-5. Value: Paste your NuGet API key
-6. Click "Add secret"
+### 2. Keep the Workflow and the Policy in Step
+
+- The `user` input of the `NuGet/login` step in `.github/workflows/nuget.yml` is the NuGet.org profile name (not the email address) of the person who created the policy
+- Update the policy if the repository or the workflow file is renamed
 
 ### 3. Publishing Process
 
@@ -62,7 +58,15 @@ You can also trigger the workflow manually:
 - **Preview versions**: Manual workflow runs create `0.1.0-preview` packages
 - **Version format**: Follow semantic versioning (SemVer)
 
-### 5. Verification
+### 5. Updating the API File
+
+The client is generated from `src/Grula.PricingIntelligencePlatform.Sdk/OpenAPIs/swagger.json`, a copy of `https://api.grula.net/openapi/v1.json`. After downloading a new copy:
+
+- Change the address under `servers` to `https`
+- Change the type of `priceChangeLimitPercent` (in two places) from `["number", "string"]` to `"number"`, and remove its `pattern`. Otherwise the generated code doesn't compile
+- Build, and compare the generated types with the last version. A renamed or removed type breaks the code of whoever uses it
+
+### 6. Verification
 
 After publishing:
 
@@ -79,8 +83,9 @@ After publishing:
    - Verify all dependencies are correctly referenced
 
 2. **Publishing Failures**:
-   - Verify the `NUGET_API_KEY` secret is set correctly
-   - Check API key permissions and expiration
+   - If "Log in to NuGet" fails, check that the Trusted Publishing policy is active and matches the repository and workflow file name
+   - Check that the job still has the `id-token: write` permission
+   - If the push returns 403, check that the policy owner owns the package
    - Ensure package version doesn't already exist
 
 3. **Version Conflicts**:

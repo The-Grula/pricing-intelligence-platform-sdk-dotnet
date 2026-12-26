@@ -48,8 +48,7 @@ builder.Services.AddHttpClient("GrulaApi", client =>
 })
 .AddTypedClient((httpClient, serviceProvider) =>
 {
-    var baseUrl = "https://api.grula.net"; // or get from configuration
-    return new GrulaApiClient(baseUrl, httpClient);
+    return new GrulaApiClient(httpClient);
 });
 
 var host = builder.Build();
@@ -107,6 +106,48 @@ public class PricingService
     }
 }
 ```
+
+### Upgrading from 1.0.3
+
+The results of the list methods have new type names. For example, `GetDriversAsync` now returns `IPagedOfDriverReadModel` instead of `DriverReadModelIPaged`. Their properties are the same.
+
+### Webhooks: knowing when cached prices changed
+
+If you cache prices, register a webhook endpoint (`POST /api/v1/webhook-endpoints`) and Grula will tell you when the prices may have changed. The notification never contains prices; drop what you cached and look prices up again. Every price lookup response also carries `pricingVersion`, so you can compare it with the highest version you have seen.
+
+```csharp
+using Grula.PricingIntelligencePlatform.Sdk.Webhooks;
+
+app.MapPost("/hooks/grula", async (HttpRequest request) =>
+{
+    var body = await new StreamReader(request.Body).ReadToEndAsync();
+
+    PricingChangedNotification notification;
+    try
+    {
+        notification = WebhookSignatureVerifier.Parse(
+            secret: config["Grula:WebhookSecret"]!,                       // whsec_..., shown once when you register or rotate
+            timestampHeader: request.Headers[WebhookSignatureVerifier.TimestampHeader],
+            signatureHeader: request.Headers[WebhookSignatureVerifier.SignatureHeader],
+            body: body);                                                  // the raw body, not re-serialized
+    }
+    catch (WebhookVerificationException)
+    {
+        return Results.Unauthorized();
+    }
+
+    // At least once and unordered: ignore ids you've handled and keep the highest version.
+    if (!notification.IsTest && notification.PricingVersion > cache.Version)
+    {
+        cache.Clear(notification.EnvironmentId);
+        cache.Version = notification.PricingVersion;
+    }
+
+    return Results.Ok();
+});
+```
+
+Answer with a 2xx within 10 seconds. A cached price is only good for the Pricing Date it was looked up for.
 
 ### Get Price by Drivers
 
@@ -180,7 +221,7 @@ httpClient.DefaultRequestHeaders.Authorization =
     new AuthenticationHeaderValue("Bearer", "your-api-key-here");
 httpClient.DefaultRequestHeaders.Add("X-Organization-Id", "your-organization-id");
 
-var client = new GrulaApiClient("https://api.grula.net", httpClient);
+var client = new GrulaApiClient(httpClient);
 ```
 
 ## Configuration
@@ -197,6 +238,10 @@ The header is optional, and clients that don't send it keep working:
 
 A call for an organization you are not a member of is answered with `403`.
 
+### Base Address
+
+The client calls the `BaseAddress` of the `HttpClient` you pass in. Without one, it calls `https://api.grula.net/`. Set `BaseAddress` before you create the client. `new GrulaApiClient(baseUrl, httpClient)` still works, and its `baseUrl` is used instead of `BaseAddress`.
+
 ### HttpClient Configuration
 
 You can configure the HttpClient with additional settings:
@@ -211,7 +256,7 @@ var httpClient = new HttpClient
 httpClient.DefaultRequestHeaders.Authorization = 
     new AuthenticationHeaderValue("Bearer", "your-api-key-here");
 
-var client = new GrulaApiClient("https://api.grula.net", httpClient);
+var client = new GrulaApiClient(httpClient);
 ```
 
 ### Dependency Injection
@@ -227,8 +272,7 @@ services.AddHttpClient("GrulaApi", client =>
 })
 .AddTypedClient((httpClient, serviceProvider) =>
 {
-    var baseUrl = "https://api.grula.net"; // or get from configuration
-    return new GrulaApiClient(baseUrl, httpClient);
+    return new GrulaApiClient(httpClient);
 });
 ```
 
@@ -245,8 +289,7 @@ services.AddHttpClient("GrulaApi", client =>
 })
 .AddTypedClient((httpClient, serviceProvider) =>
 {
-    var baseUrl = "https://api.grula.net";
-    return new GrulaApiClient(baseUrl, httpClient);
+    return new GrulaApiClient(httpClient);
 })
 .AddLogger(); // Add logging to the HttpClient
 ```
@@ -274,9 +317,9 @@ catch (HttpRequestException ex)
 
 ### Common Issues
 
-**InvalidOperationException: Unable to resolve service for type 'System.String'**
+**InvalidOperationException: Multiple constructors accepting all given argument types have been found**
 
-This error occurs when using the generic `AddHttpClient<GrulaApiClient>()` method. The generated `GrulaApiClient` requires both a `baseUrl` string and an `HttpClient` instance in its constructor.
+This error occurs when using the generic `AddHttpClient<GrulaApiClient>()` method. `GrulaApiClient` can be created with an `HttpClient`, or with a base URL and an `HttpClient`, and dependency injection can't choose between the two.
 
 **Solution:** Use the factory-based registration pattern shown in the examples above:
 
@@ -289,8 +332,7 @@ services.AddHttpClient("GrulaApi", client =>
 })
 .AddTypedClient((httpClient, serviceProvider) =>
 {
-    var baseUrl = "https://api.grula.net";
-    return new GrulaApiClient(baseUrl, httpClient);
+    return new GrulaApiClient(httpClient);
 });
 ```
 
