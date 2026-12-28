@@ -8,6 +8,7 @@ A .NET SDK for the Grula Pricing Intelligence Platform API, providing easy acces
 ## Features
 
 - **Price Calculations**: Get prices based on price drivers and currency
+- **Price Tests**: Compare agreed prices with live prices, or with those of a price release
 - **Strongly Typed**: Generated from OpenAPI specification for type safety
 - **Async/Await Support**: Full async support for all operations
 - **Authentication**: Built-in support for Bearer token authentication
@@ -107,6 +108,10 @@ public class PricingService
 }
 ```
 
+### Upgrading from 1.0.5
+
+Version 1.0.6 adds price tests. It also fixes `GetMyMembershipAsync`, which fails in 1.0.5 for Managers and Administrators, because that version doesn't know the permission `ChangePriceTests`. Nothing was removed or renamed.
+
 ### Upgrading from 1.0.3
 
 The results of the list methods have new type names. For example, `GetDriversAsync` now returns `IPagedOfDriverReadModel` instead of `DriverReadModelIPaged`. Their properties are the same.
@@ -204,6 +209,33 @@ foreach (var price in prices)
 {
     Console.WriteLine($"Price: {price.Amount.Amount} {price.Amount.CurrencyThreeLetterCode}");
 }
+```
+
+### Price Tests
+
+A price test records a lookup and the net unit price it must return. A price release that changes such a price can't be approved until the difference is fixed or accepted. Price tests have to be switched on for your organization; until then the calls answer `404`.
+
+```csharp
+// Run all price tests against the live prices of this moment
+var live = await client.GetPriceTestsAsync(environmentId);
+foreach (var test in live.Items.Where(test => test.Status == PriceTestStatus.Failed))
+{
+    Console.WriteLine($"{test.Reason}: expected {test.ExpectedNetPrice}, got {test.CurrentNetPrice}");
+}
+
+// Run them against a price release before you submit it
+var release = await client.GetPriceReleaseTestsAsync(releaseId, environmentId);
+Console.WriteLine($"{release.OpenCount} price tests need a decision");
+
+// Add one. The key makes the request safe to repeat.
+await client.CreatePriceTestAsync(Guid.NewGuid().ToString(), new CreatePriceTestRequest
+{
+    EnvironmentId = environmentId,
+    PriceDrivers = [new PriceDriver { Name = "Product", Value = "Premium" }],
+    CurrencyThreeLetterCode = "EUR",
+    Reason = "Contract 2027",
+    ExpectedPrices = [new ExpectedPriceTerms { ValidFrom = new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero), NetPrice = 95.50 }]
+});
 ```
 
 ### Basic Setup (Alternative)
@@ -341,6 +373,14 @@ services.AddHttpClient("GrulaApi", client =>
 ### Price Calculations
 - `GetPriceByPriceDriversAsync()` - Get a single price
 - `GetPricesByPriceDriversAsync()` - Get multiple prices (max 100 requests)
+
+### Price Tests
+- `GetPriceTestAvailabilityAsync()` - Check whether price tests are switched on
+- `GetPriceTestsAsync()`, `GetPriceTestAsync()` - Run all price tests against live prices, or get one
+- `CreatePriceTestAsync()`, `UpdatePriceTestAsync()`, `DeletePriceTestAsync()` - Set them up
+- `ExportPriceTestsAsync()`, `PreviewPriceTestFileAsync()`, `ImportPriceTestsAsync()` - Work with a CSV file
+- `GetPriceReleaseTestsAsync()` - Run them against a price release
+- `AcceptPriceDifferencesAsync()`, `WithdrawAcceptanceAsync()` - Accept a difference in a price release, or take that back
 
 ## Contributing
 
