@@ -3,7 +3,7 @@
 [![NuGet](https://img.shields.io/nuget/v/Grula.PricingIntelligencePlatform.Sdk.svg)](https://www.nuget.org/packages/Grula.PricingIntelligencePlatform.Sdk/)
 [![Build Status](https://github.com/The-Grula/pricing-intelligence-platform-sdk-dotnet/workflows/Build%20&%20Publish/badge.svg)](https://github.com/The-Grula/pricing-intelligence-platform-sdk-dotnet/actions)
 
-A .NET SDK for the Grula Pricing Intelligence Platform API, providing easy access to pricing policies, drivers, and price calculations.
+A .NET SDK for the [Grula Pricing Intelligence Platform](https://grula.net/en) API, providing easy access to pricing policies, drivers, and price calculations.
 
 ## Features
 
@@ -399,4 +399,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 For support and questions:
 
 - Create an issue on [GitHub](https://github.com/The-Grula/pricing-intelligence-platform-sdk-dotnet/issues)
-- Visit the [API documentation](https://api.grula.net)
+- Read the [API documentation](https://grula.net/en/docs) or the [API reference](https://api.grula.net)

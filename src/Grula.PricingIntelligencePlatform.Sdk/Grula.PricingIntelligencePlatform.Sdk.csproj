@@ -15,7 +15,7 @@
     <RepositoryUrl>https://github.com/The-Grula/pricing-intelligence-platform-sdk-dotnet</RepositoryUrl>
     <PackageTags>Grula;Pricing;Intelligence;SDK;OpenAPI</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://api.grula.net</PackageProjectUrl>
+    <PackageProjectUrl>https://grula.net/en</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
