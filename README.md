@@ -10,6 +10,7 @@ A .NET SDK for the [Grula Pricing Intelligence Platform](https://grula.net/en) A
 - **Price Calculations**: Get prices based on price drivers and currency
 - **Price Tests**: Compare agreed prices with live prices, or with those of a price release
 - **Sales Checks**: Send order and invoice lines, and find prices that differ from the agreed ones
+- **Rebates**: See what customers get back after a period, such as an annual rebate, and settle it
 - **Strongly Typed**: Generated from OpenAPI specification for type safety
 - **Async/Await Support**: Full async support for all operations
 - **Authentication**: Built-in support for Bearer token authentication
@@ -108,6 +109,10 @@ public class PricingService
     }
 }
 ```
+
+### Upgrading from 1.0.8
+
+Version 1.0.9 adds rebates. It also fixes `GetMyMembershipAsync`, which fails in 1.0.8 for Editors, Managers and Administrators as soon as the API knows the permissions for rebates. Nothing was removed or renamed.
 
 ### Upgrading from 1.0.7
 
@@ -283,6 +288,36 @@ foreach (var item in cases.Items)
 }
 ```
 
+### Rebates
+
+A rebate is money that a customer gets back after a period, such as 3% of a year's turnover. It is never part of a looked-up price. Grula works it out from the invoice lines that you send for sales checks. Rebates have to be switched on for your organization, together with sales checks; until then the calls answer `404`.
+
+```csharp
+// 2% from a yearly turnover of 50,000 EUR, 3% from 100,000 EUR. Needs the token of a Manager or Administrator.
+var agreementId = await client.CreateRebateAgreementAsync(Guid.NewGuid().ToString(), new CreateRebateAgreementRequest
+{
+    EnvironmentId = environmentId,
+    Name = "Annual rebate 2027",
+    CustomerName = "ACME GmbH",
+    CustomerNumbers = ["C-4711"],                // the Customer of your invoice lines
+    CurrencyThreeLetterCode = "EUR",
+    StartDate = new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero),
+    PeriodLength = RebatePeriodLength.Year,      // always set it: C# would send Month
+    Kind = RebateKind.Percentage,
+    Calculation = TierCalculation.Whole,         // 3% of everything, not only of the part above 100,000
+    Tiers = [new RebateTier { From = 50_000, Value = 2 }, new RebateTier { From = 100_000, Value = 3 }]
+});
+
+// What has the customer earned so far? A running period is not a forecast.
+var agreement = await client.GetRebateAgreementAsync(agreementId, environmentId);
+foreach (var period in agreement.Periods.Where(period => period.Result is not null))
+{
+    Console.WriteLine($"{period.From:d}: {period.Result.Amount} for a turnover of {period.Result.Turnover}, {period.Status}");
+}
+```
+
+People approve a period in Grula once it is over. Grula pays nothing out: your accounting issues the credit note in the ERP. `RecordRebateCreditNoteAsync` then records its number.
+
 ### Basic Setup (Alternative)
 
 ```csharp
@@ -435,6 +470,15 @@ services.AddHttpClient("GrulaApi", client =>
 - `GetPossibleCaseOwnersAsync()`, `ChangeDiscrepancyCaseOwnerAsync()` - Say who is to decide a case
 - `DecideDiscrepancyCaseAsync()`, `DoNotPursueDiscrepancyCaseAsync()`, `MarkDiscrepancyCaseAsCorrectedAsync()`, `ReopenDiscrepancyCaseAsync()`, `CheckDiscrepancyCaseAgainAsync()` - Decide a case, or take that back
 - `GetSalesCheckSettingsAsync()`, `ChangeSalesCheckSettingsAsync()` - The smallest amount that the daily summary announces
+
+### Rebates
+- `GetRebateAvailabilityAsync()` - Check whether rebates are switched on
+- `GetRebateOverviewAsync()` - The amounts that are running, ready to settle, and approved but not credited yet
+- `GetRebateAgreementsAsync()`, `GetRebateAgreementAsync()` - List the agreements, or get one with its periods
+- `CreateRebateAgreementAsync()`, `ChangeRebateAgreementAsync()`, `DeleteRebateAgreementAsync()` - Set them up
+- `ExportRebatePurchasesAsync()` - The invoice lines that count in a period, as a CSV file
+- `ApproveRebateSettlementAsync()`, `WithdrawRebateSettlementAsync()` - Approve what a period has earned, or take that back
+- `RecordRebateCreditNoteAsync()` - Record the number of the credit note from the ERP
 
 ## Contributing
 

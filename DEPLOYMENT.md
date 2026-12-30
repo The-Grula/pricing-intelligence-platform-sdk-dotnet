@@ -65,7 +65,7 @@ The client is generated from `src/Grula.PricingIntelligencePlatform.Sdk/OpenAPIs
 - Change the address under `servers` to `https`
 - Change the type of `priceChangeLimitPercent` (in two places) from `["number", "string"]` to `"number"`, and remove its `pattern`. Otherwise the generated code doesn't compile
 - Do the same for every other number that has a `default`, such as `quantity` in `CreatePriceTestRequest`
-- Give the 200 response of `/api/v1/price-tests/export` the content `text/csv` with a schema of type `string` and format `binary`. The API leaves it out, and the method would not return the file
+- Give the 200 responses of `/api/v1/price-tests/export` and `/api/v1/rebates/agreements/{id}/periods/{periodFrom}/purchases` the content `text/csv` with a schema of type `string` and format `binary`. The API leaves it out, and the methods would not return the file
 - Remove the header parameter `X-Price-Copy` from `POST /api/v1/prices`. It would become the first argument of `GetPricesByPriceDriversAsync` and break every call
 - Build, and compare the generated types with the last version. A renamed or removed type breaks the code of whoever uses it
 
