@@ -4050,6 +4050,43 @@
         ]
       }
     },
+    "/api/v1/sales-checks/availability": {
+      "get": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Says whether sales checks are switched on for the Environment's Organization.",
+        "operationId": "GetSalesCheckAvailability",
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesCheckAvailability"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/personal-access-tokens": {
       "post": {
         "tags": [
@@ -7819,6 +7856,953 @@
           }
         ]
       }
+    },
+    "/api/v1/sales-checks/sales-lines": {
+      "post": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Takes over lines of confirmed orders or posted invoices. They are checked within minutes.",
+        "description": "Sending the same line again changes nothing, and a line that has changed replaces the old one, so an interrupted delivery can simply be repeated. A system without new lines sends an empty list, which shows that it still works.",
+        "operationId": "SendSalesLines",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendSalesLinesCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesLinesReceivedReadModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sales-checks/sales-lines/file": {
+      "post": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Takes over the sales lines of a CSV file: all of them or none.",
+        "operationId": "UploadSalesLines",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadSalesLinesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesLinesReceivedReadModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sales-checks/unchecked-lines": {
+      "get": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Lists the sales lines of the last 30 days that couldn't be checked, each with the reason.",
+        "operationId": "GetUncheckedSalesLines",
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/UncheckedSalesLineReason"
+            }
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "itemsPerPage",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOfUncheckedSalesLineReadModel"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sales-checks/overview": {
+      "get": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Adds up the discrepancy cases per currency, and says how much of the sales of the last 30 days was checked.",
+        "operationId": "GetSalesCheckOverview",
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesCheckOverviewReadModel"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sales-checks/cases": {
+      "get": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Lists discrepancy cases, the largest open amount first.",
+        "operationId": "GetDiscrepancyCases",
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CaseStatus"
+            }
+          },
+          {
+            "name": "step",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/SalesStep"
+            }
+          },
+          {
+            "name": "ownerEmail",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasOwner",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageIndex",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "itemsPerPage",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedOfDiscrepancyCaseSummaryReadModel"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sales-checks/cases/{id}": {
+      "get": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Gets a discrepancy case with its lines, the price at each sales step, and everything that was done.",
+        "operationId": "GetDiscrepancyCase",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "environmentId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscrepancyCaseReadModel"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sales-checks/owners": {
+      "get": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Lists the people who can own and decide discrepancy cases.",
+        "operationId": "GetPossibleCaseOwners",
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CaseOwnerReadModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sales-checks/cases/{id}/owner": {
+      "post": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Gives a case to someone who can decide it, or to nobody.",
+        "operationId": "ChangeDiscrepancyCaseOwner",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCaseOwnerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sales-checks/cases/{id}/decision": {
+      "post": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Decides an undecided case: the price was wrong, it was agreed, or the rule in Grula is wrong.",
+        "operationId": "DecideDiscrepancyCase",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideCaseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sales-checks/cases/{id}/not-pursued": {
+      "post": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Leaves a wrong price as it was charged.",
+        "operationId": "DoNotPursueDiscrepancyCase",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseReasonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sales-checks/cases/{id}/corrected": {
+      "post": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Says that a wrong price was corrected in a way Grula can't see, such as a credit note without a reference to the invoice.",
+        "operationId": "MarkDiscrepancyCaseAsCorrected",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseReasonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sales-checks/cases/{id}/reopen": {
+      "post": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Takes the decision about a case back.",
+        "operationId": "ReopenDiscrepancyCase",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseReasonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sales-checks/cases/{id}/check-again": {
+      "post": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Works the approved prices of a case out again, after a rule was corrected.",
+        "operationId": "CheckDiscrepancyCaseAgain",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckCaseAgainRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sales-checks/settings": {
+      "get": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Gets the smallest amount per currency from which the daily summary announces a case.",
+        "operationId": "GetSalesCheckSettings",
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesCheckSettingsReadModel"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Sales checks"
+        ],
+        "summary": "Sets the smallest amount per currency from which the daily summary announces a case.",
+        "operationId": "ChangeSalesCheckSettings",
+        "parameters": [
+          {
+            "name": "X-Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeSalesCheckSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -8012,7 +8996,8 @@
           "HighFailureRate",
           "LatencySpike",
           "VolumeAnomaly",
-          "PriceDeviation"
+          "PriceDeviation",
+          "SalesCheckSummary"
         ]
       },
       "AppliedCustomerDealReadModel": {
@@ -8043,6 +9028,322 @@
           }
         }
       },
+      "ApprovedPriceCalculation": {
+        "required": [
+          "listPrice",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "listPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalculationStep"
+            }
+          },
+          "customerDealId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "dealFromQuantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "raisedToMinimum": {
+            "type": "boolean",
+            "default": false
+          },
+          "loweredToMaximum": {
+            "type": "boolean",
+            "default": false
+          },
+          "approvalReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CalculationStep": {
+        "required": [
+          "priceAdjustmentId",
+          "action",
+          "value",
+          "change",
+          "subtotal"
+        ],
+        "type": "object",
+        "properties": {
+          "priceAdjustmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string"
+          },
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "change": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "subtotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "CaseDecision": {
+        "enum": [
+          "WrongPrice",
+          "AgreedPrice",
+          "WrongRule"
+        ]
+      },
+      "CaseEntryKind": {
+        "enum": [
+          "Opened",
+          "OwnerChanged",
+          "Decided",
+          "Corrected",
+          "NotPursued",
+          "Reopened",
+          "CheckRequested",
+          "RuleCorrected"
+        ]
+      },
+      "CaseEntryReadModel": {
+        "required": [
+          "at",
+          "by",
+          "kind",
+          "subject",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CaseEntryKind"
+          },
+          "subject": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CaseLineState": {
+        "enum": [
+          "Differs",
+          "Corrected",
+          "RuleCorrected"
+        ]
+      },
+      "CaseOwnerReadModel": {
+        "required": [
+          "email",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "CaseReasonRequest": {
+        "required": [
+          "environmentId",
+          "version",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "CaseStatus": {
+        "enum": [
+          "Undecided",
+          "WrongPrice",
+          "Corrected",
+          "NotPursued",
+          "AgreedPrice",
+          "WrongRule"
+        ]
+      },
+      "CaseTotalsReadModel": {
+        "required": [
+          "currencyThreeLetterCode",
+          "undecidedCount",
+          "undecidedBelowAmount",
+          "undecidedAboveAmount",
+          "wrongPriceCount",
+          "wrongPriceBelowAmount",
+          "wrongPriceAboveAmount",
+          "correctedCount",
+          "correctedAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "currencyThreeLetterCode": {
+            "type": "string"
+          },
+          "undecidedCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "undecidedBelowAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "undecidedAboveAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "wrongPriceCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "wrongPriceBelowAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "wrongPriceAboveAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "correctedCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "correctedAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ChangeCaseOwnerRequest": {
+        "required": [
+          "environmentId",
+          "version",
+          "ownerEmail"
+        ],
+        "type": "object",
+        "properties": {
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string",
+            "description": "The version of the case you have seen."
+          },
+          "ownerEmail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null to leave the case without an owner."
+          }
+        }
+      },
       "ChangeMembershipRoleRequest": {
         "required": [
           "role"
@@ -8051,6 +9352,41 @@
         "properties": {
           "role": {
             "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
+      "ChangeSalesCheckSettingsRequest": {
+        "required": [
+          "environmentId",
+          "minimumAmounts"
+        ],
+        "type": "object",
+        "properties": {
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minimumAmounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinimumAmount"
+            }
+          }
+        }
+      },
+      "CheckCaseAgainRequest": {
+        "required": [
+          "environmentId",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string"
           }
         }
       },
@@ -8860,6 +10196,21 @@
           }
         }
       },
+      "CreditedInvoiceInput": {
+        "required": [
+          "document",
+          "line"
+        ],
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          }
+        }
+      },
       "CustomerDealAvailability": {
         "required": [
           "enabled"
@@ -8949,6 +10300,50 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "DecideCaseRequest": {
+        "required": [
+          "environmentId",
+          "version",
+          "decision"
+        ],
+        "type": "object",
+        "properties": {
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "string"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/CaseDecision"
+          },
+          "cause": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Leave it out to keep the cause Grula suggests.",
+                "$ref": "#/components/schemas/DiscrepancyCause"
+              }
+            ]
+          },
+          "approvalReference": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who or what approved the price. Required for an agreed price."
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -9161,6 +10556,293 @@
           }
         }
       },
+      "DiscrepancyCaseLineReadModel": {
+        "required": [
+          "salesLineId",
+          "step",
+          "document",
+          "line",
+          "documentDate",
+          "quantity",
+          "countedQuantity",
+          "chargedPrice",
+          "approvedPrice",
+          "amount",
+          "state",
+          "suggestedCause",
+          "pricingVersion",
+          "pastPricesChanged",
+          "calculation",
+          "drivers",
+          "stepPrices"
+        ],
+        "type": "object",
+        "properties": {
+          "salesLineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "step": {
+            "$ref": "#/components/schemas/SalesStep"
+          },
+          "document": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "documentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "countedQuantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "chargedPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "approvedPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CaseLineState"
+          },
+          "suggestedCause": {
+            "$ref": "#/components/schemas/DiscrepancyCause"
+          },
+          "pricingVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "pastPricesChanged": {
+            "type": "boolean"
+          },
+          "calculation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApprovedPriceCalculation"
+              }
+            ]
+          },
+          "drivers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DriverValue"
+            }
+          },
+          "stepPrices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StepPrice"
+            }
+          }
+        }
+      },
+      "DiscrepancyCaseReadModel": {
+        "required": [
+          "case",
+          "approvalReference",
+          "note",
+          "decidedAt",
+          "decidedBy",
+          "isCheckRequested",
+          "lines",
+          "entries",
+          "earlierDecisions",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/DiscrepancyCaseSummaryReadModel"
+          },
+          "approvalReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isCheckRequested": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscrepancyCaseLineReadModel"
+            }
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaseEntryReadModel"
+            }
+          },
+          "earlierDecisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarlierDecisionReadModel"
+            }
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "DiscrepancyCaseSummaryReadModel": {
+        "required": [
+          "id",
+          "customer",
+          "product",
+          "currencyThreeLetterCode",
+          "step",
+          "status",
+          "cause",
+          "ownerEmail",
+          "lineCount",
+          "belowAmount",
+          "aboveAmount",
+          "correctedAmount",
+          "openedAt",
+          "lastChangedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customer": {
+            "type": "string"
+          },
+          "product": {
+            "type": "string"
+          },
+          "currencyThreeLetterCode": {
+            "type": "string"
+          },
+          "step": {
+            "$ref": "#/components/schemas/SalesStep"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CaseStatus"
+          },
+          "cause": {
+            "$ref": "#/components/schemas/DiscrepancyCause"
+          },
+          "ownerEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lineCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "belowAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "aboveAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "correctedAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastChangedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DiscrepancyCause": {
+        "enum": [
+          "Unknown",
+          "OutdatedPrice",
+          "DiscountOrFeeMissing",
+          "QuantityBreakNotApplied",
+          "ChangedByHand"
+        ]
+      },
       "DriverItemReadModel": {
         "type": "object",
         "properties": {
@@ -9233,6 +10915,90 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "DriverValue": {
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "EarlierDecisionReadModel": {
+        "required": [
+          "caseId",
+          "status",
+          "decidedAt",
+          "decidedBy",
+          "approvalReference",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CaseStatus"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": "string"
+          },
+          "approvalReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "EarlierPrice": {
+        "required": [
+          "netPrice",
+          "quantity",
+          "replacedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "netPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "replacedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -11470,6 +13236,26 @@
           }
         }
       },
+      "MinimumAmount": {
+        "required": [
+          "currency",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "MoneyReadModel": {
         "type": "object",
         "properties": {
@@ -11594,6 +13380,135 @@
           "Deleted"
         ]
       },
+      "OriginInput": {
+        "required": [
+          "step",
+          "document",
+          "line"
+        ],
+        "type": "object",
+        "properties": {
+          "step": {
+            "$ref": "#/components/schemas/SalesStep"
+          },
+          "document": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          }
+        }
+      },
+      "PagedOfDiscrepancyCaseSummaryReadModel": {
+        "required": [
+          "items",
+          "total",
+          "pageIndex",
+          "itemsPerPage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscrepancyCaseSummaryReadModel"
+            }
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pageIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "itemsPerPage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "noOfPages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hasNextPage": {
+            "type": "boolean"
+          },
+          "hasPreviousPage": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PagedOfUncheckedSalesLineReadModel": {
+        "required": [
+          "items",
+          "total",
+          "pageIndex",
+          "itemsPerPage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UncheckedSalesLineReadModel"
+            }
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pageIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "itemsPerPage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "noOfPages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hasNextPage": {
+            "type": "boolean"
+          },
+          "hasPreviousPage": {
+            "type": "boolean"
+          }
+        }
+      },
       "Permission": {
         "enum": [
           "ChangePricing",
@@ -11601,6 +13516,8 @@
           "ApprovePriceReleases",
           "PublishPriceReleases",
           "ChangePriceTests",
+          "SendSalesLines",
+          "DecideDiscrepancyCases",
           "ChangeAlerts",
           "ManageWebhookEndpoints",
           "ManageMemberships"
@@ -14409,6 +16326,210 @@
           }
         }
       },
+      "SalesCheckAvailability": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SalesCheckOverviewReadModel": {
+        "required": [
+          "totals",
+          "coverageFrom",
+          "steps",
+          "unchecked"
+        ],
+        "type": "object",
+        "properties": {
+          "totals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaseTotalsReadModel"
+            }
+          },
+          "coverageFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StepOverviewReadModel"
+            }
+          },
+          "unchecked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UncheckedGroupReadModel"
+            }
+          }
+        }
+      },
+      "SalesCheckSettingsReadModel": {
+        "required": [
+          "minimumAmounts"
+        ],
+        "type": "object",
+        "properties": {
+          "minimumAmounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinimumAmount"
+            }
+          }
+        }
+      },
+      "SalesLineInput": {
+        "required": [
+          "document",
+          "line",
+          "customer",
+          "product",
+          "documentDate",
+          "quantity",
+          "currencyThreeLetterCode",
+          "netPrice"
+        ],
+        "type": "object",
+        "properties": {
+          "document": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "customer": {
+            "type": "string"
+          },
+          "product": {
+            "type": "string"
+          },
+          "documentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currencyThreeLetterCode": {
+            "type": "string"
+          },
+          "netPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "drivers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DriverValue"
+            }
+          },
+          "orderDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "origin": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OriginInput"
+              }
+            ]
+          },
+          "creditedInvoice": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CreditedInvoiceInput"
+              }
+            ]
+          },
+          "agreedNetPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "approvalReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isProduct": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "SalesLinesReceivedReadModel": {
+        "required": [
+          "receivedCount",
+          "changedCount",
+          "tooOldCount"
+        ],
+        "type": "object",
+        "properties": {
+          "receivedCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "changedCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tooOldCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SalesStep": {
+        "enum": [
+          "ShopOrder",
+          "ErpOrder",
+          "Invoice"
+        ]
+      },
       "SaveDiscountInReleaseRequest": {
         "required": [
           "environmentId",
@@ -14482,6 +16603,38 @@
           }
         }
       },
+      "SendSalesLinesCommand": {
+        "required": [
+          "environmentId",
+          "step",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "step": {
+            "$ref": "#/components/schemas/SalesStep"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesLineInput"
+            }
+          },
+          "completeDocuments": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SignedInUser": {
         "required": [
           "email",
@@ -14505,6 +16658,145 @@
         "properties": {
           "entra": {
             "type": "boolean"
+          }
+        }
+      },
+      "StepCoverageReadModel": {
+        "required": [
+          "currencyThreeLetterCode",
+          "salesValue",
+          "checkedSalesValue",
+          "checkedSharePercent"
+        ],
+        "type": "object",
+        "properties": {
+          "currencyThreeLetterCode": {
+            "type": "string"
+          },
+          "salesValue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "checkedSalesValue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "checkedSharePercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "StepOverviewReadModel": {
+        "required": [
+          "step",
+          "lastContactAt",
+          "isSilent",
+          "lineCount",
+          "pendingCount",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "step": {
+            "$ref": "#/components/schemas/SalesStep"
+          },
+          "lastContactAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "isSilent": {
+            "type": "boolean"
+          },
+          "lineCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pendingCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StepCoverageReadModel"
+            }
+          }
+        }
+      },
+      "StepPrice": {
+        "required": [
+          "step",
+          "document",
+          "line",
+          "documentDate",
+          "quantity",
+          "netPrice",
+          "isAsAgreed",
+          "earlierPrices"
+        ],
+        "type": "object",
+        "properties": {
+          "step": {
+            "$ref": "#/components/schemas/SalesStep"
+          },
+          "document": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "documentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "netPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "isAsAgreed": {
+            "type": "boolean"
+          },
+          "earlierPrices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarlierPrice"
+            }
           }
         }
       },
@@ -14536,6 +16828,33 @@
           "Last7Days",
           "Last30Days"
         ]
+      },
+      "UncheckedGroupReadModel": {
+        "required": [
+          "reason",
+          "missingDriver",
+          "lineCount"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/UncheckedSalesLineReason"
+          },
+          "missingDriver": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lineCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "UncheckedLineReadModel": {
         "type": "object",
@@ -14576,6 +16895,82 @@
           "NoPrice",
           "NoQuantity",
           "NoDriverValues"
+        ]
+      },
+      "UncheckedSalesLineReadModel": {
+        "required": [
+          "step",
+          "document",
+          "line",
+          "customer",
+          "product",
+          "documentDate",
+          "quantity",
+          "currencyThreeLetterCode",
+          "netPrice",
+          "reason",
+          "missingDriver"
+        ],
+        "type": "object",
+        "properties": {
+          "step": {
+            "$ref": "#/components/schemas/SalesStep"
+          },
+          "document": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "customer": {
+            "type": "string"
+          },
+          "product": {
+            "type": "string"
+          },
+          "documentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currencyThreeLetterCode": {
+            "type": "string"
+          },
+          "netPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/UncheckedSalesLineReason"
+          },
+          "missingDriver": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "UncheckedSalesLineReason": {
+        "enum": [
+          "NotAProduct",
+          "NoQuantity",
+          "CreditWithoutInvoice",
+          "NoDriverValues",
+          "UnknownDriverValue",
+          "NoPrice",
+          "CheckFailed"
         ]
       },
       "UndoPriceReleaseRequest": {
@@ -15070,6 +17465,26 @@
           }
         }
       },
+      "UploadSalesLinesRequest": {
+        "required": [
+          "environmentId",
+          "step",
+          "csv"
+        ],
+        "type": "object",
+        "properties": {
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "step": {
+            "$ref": "#/components/schemas/SalesStep"
+          },
+          "csv": {
+            "type": "string"
+          }
+        }
+      },
       "WebhookEndpointReadModel": {
         "required": [
           "id",
@@ -15303,6 +17718,9 @@
     },
     {
       "name": "Price tests"
+    },
+    {
+      "name": "Sales checks"
     },
     {
       "name": "PersonalAccessTokens"

@@ -9,6 +9,7 @@ A .NET SDK for the [Grula Pricing Intelligence Platform](https://grula.net/en) A
 
 - **Price Calculations**: Get prices based on price drivers and currency
 - **Price Tests**: Compare agreed prices with live prices, or with those of a price release
+- **Sales Checks**: Send order and invoice lines, and find prices that differ from the agreed ones
 - **Strongly Typed**: Generated from OpenAPI specification for type safety
 - **Async/Await Support**: Full async support for all operations
 - **Authentication**: Built-in support for Bearer token authentication
@@ -107,6 +108,10 @@ public class PricingService
     }
 }
 ```
+
+### Upgrading from 1.0.7
+
+Version 1.0.8 adds sales checks. It also fixes `GetMyMembershipAsync`, which fails in older versions for Editors, Managers and Administrators, because those versions don't know the permissions `SendSalesLines` and `DecideDiscrepancyCases`. Nothing was removed or renamed.
 
 ### Upgrading from 1.0.5
 
@@ -236,6 +241,46 @@ await client.CreatePriceTestAsync(Guid.NewGuid().ToString(), new CreatePriceTest
     Reason = "Contract 2027",
     ExpectedPrices = [new ExpectedPriceTerms { ValidFrom = new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero), NetPrice = 95.50 }]
 });
+```
+
+### Sales Checks
+
+Sales checks compare the price of each order and invoice line with the price agreed for that customer on that day. Differences become discrepancy cases, which people decide in Grula. Sales checks have to be switched on for your organization; until then the calls answer `404`. Sending lines needs the token of an Editor, Manager or Administrator.
+
+```csharp
+// Send the lines of a confirmed shop order. Sending the same line again replaces it.
+await client.SendSalesLinesAsync(new SendSalesLinesCommand
+{
+    EnvironmentId = environmentId,
+    Step = SalesStep.ShopOrder,
+    Lines =
+    [
+        new SalesLineInput
+        {
+            Document = "WEB-1001",
+            Line = "1",
+            Customer = "C-4711",                 // a number, not the name of a person
+            Product = "Premium",
+            DocumentDate = new DateTimeOffset(2027, 1, 15, 0, 0, 0, TimeSpan.Zero),
+            Quantity = 10,
+            CurrencyThreeLetterCode = "EUR",
+            NetPrice = 92.50,                    // for one unit, after discounts and without tax
+            Drivers =
+            [
+                new DriverValue { Name = "Product", Value = "Premium" },
+                new DriverValue { Name = "Region", Value = "" }   // empty: it has none. Left out: unknown
+            ]
+        }
+    ],
+    CompleteDocuments = ["WEB-1001"]             // no other lines than these; withdraws removed ones
+});
+
+// A few minutes later: the largest differences first
+var cases = await client.GetDiscrepancyCasesAsync(environmentId, CaseStatus.Undecided, null, null, null, null, 1, 50);
+foreach (var item in cases.Items)
+{
+    Console.WriteLine($"{item.Customer}, {item.Product}: {item.BelowAmount} {item.CurrencyThreeLetterCode} charged too little");
+}
 ```
 
 ### Basic Setup (Alternative)
@@ -381,6 +426,15 @@ services.AddHttpClient("GrulaApi", client =>
 - `ExportPriceTestsAsync()`, `PreviewPriceTestFileAsync()`, `ImportPriceTestsAsync()` - Work with a CSV file
 - `GetPriceReleaseTestsAsync()` - Run them against a price release
 - `AcceptPriceDifferencesAsync()`, `WithdrawAcceptanceAsync()` - Accept a difference in a price release, or take that back
+
+### Sales Checks
+- `GetSalesCheckAvailabilityAsync()` - Check whether sales checks are switched on
+- `SendSalesLinesAsync()`, `UploadSalesLinesAsync()` - Send order and invoice lines, or a CSV file with them
+- `GetSalesCheckOverviewAsync()`, `GetUncheckedSalesLinesAsync()` - See what was checked, and what couldn't be
+- `GetDiscrepancyCasesAsync()`, `GetDiscrepancyCaseAsync()` - List the cases, or get one with its lines
+- `GetPossibleCaseOwnersAsync()`, `ChangeDiscrepancyCaseOwnerAsync()` - Say who is to decide a case
+- `DecideDiscrepancyCaseAsync()`, `DoNotPursueDiscrepancyCaseAsync()`, `MarkDiscrepancyCaseAsCorrectedAsync()`, `ReopenDiscrepancyCaseAsync()`, `CheckDiscrepancyCaseAgainAsync()` - Decide a case, or take that back
+- `GetSalesCheckSettingsAsync()`, `ChangeSalesCheckSettingsAsync()` - The smallest amount that the daily summary announces
 
 ## Contributing
 
